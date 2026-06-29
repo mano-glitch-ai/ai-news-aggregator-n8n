@@ -1,0 +1,410 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -160,
+        224
+      ],
+      "id": "395f7055-94f5-400e-83d1-294d5c34f13e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.freelancer.com/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        224
+      ],
+      "id": "6d753028-42c4-46b3-81aa-2b0608656f11",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d315c2e7-b69c-46e1-9a05-f850d6776d8d",
+              "leftValue": "={{ $json.contentSnippet }}",
+              "rightValue": "Design",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        224
+      ],
+      "id": "909b7ed8-736f-4dfb-84c3-687d9a5204dd",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d2e5426c-6baa-4643-9599-f4ea353a3ea4",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "ed97f0db-4a3b-4ffe-ac04-8f2e9e8123bd",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "2fb0e3b8-091a-48b3-9772-89fe7211a89d",
+              "name": "pubDate",
+              "value": "={{ $json.pubDate }}",
+              "type": "string"
+            },
+            {
+              "id": "1e91ddb5-4b26-4293-93ed-a9ed5d285a2d",
+              "name": "contentSnippet",
+              "value": "={{ $json.contentSnippet }}",
+              "type": "string"
+            },
+            {
+              "id": "a7947abf-e7b4-4cba-8e9f-b04e490d5cec",
+              "name": "guid",
+              "value": "={{ $json.guid }}",
+              "type": "string"
+            },
+            {
+              "id": "ad0afb6c-2add-49ee-a071-629b24b5dfbd",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        224
+      ],
+      "id": "80497590-45c8-40fa-94e0-07b986910c05",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        224
+      ],
+      "id": "22187971-b079-493d-b010-b2dfe8090705",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a freelance project tracker assistant. Summarize the following projects in this format:\n\n{{ $json.formatted_projects }}\nuse this format: slack markdown format\nFor each project provide:\n- Title\n- Publishing date\n- Short description\n- Link\n- GUID"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1552,
+        224
+      ],
+      "id": "d59251d1-9286-4a9a-9e07-9305552095e7",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tuIOjFlv3IXPW9Y1",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Convert aggregated data into a formatted paragraph\ndata_items = _items[0][\"json\"][\"data\"]\n\nparagraph_parts = []\nfor idx, project in enumerate(data_items, 1):\n    project_text = f\"\"\"Project {idx}:\nTitle: {project.get(\"title \", \"N/A\")}\nLink: {project.get(\"link \", \"N/A\")}\nPublishing Date: {project.get(\"PubDate\", \"N/A\")}\nDescription: {project.get(\"contentSnippet\", \"N/A\")}\nGUID: {project.get(\"guid\", \"N/A\")}\n\"\"\"\n    paragraph_parts.append(project_text)\n\nformatted_paragraph = \"\\n\".join(paragraph_parts)\n\nreturn [{\"json\": {\"formatted_projects\": formatted_paragraph}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        224
+      ],
+      "id": "35330483-bb0c-406a-bfad-b9f6af7ee421",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BC7BPUZ1Q",
+          "mode": "list",
+          "cachedResultName": "freelance-alerts"
+        },
+        "text": "={{ $json.content.parts[0].text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1904,
+        224
+      ],
+      "id": "713d81cb-5601-4fa4-8fe0-dd330298c1cb",
+      "name": "Send a message",
+      "webhookId": "d270b65f-2928-487f-acff-26ccdc22743e",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "MdthiRCny0oyUZzD",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1OWCtGBiRcGYlq9ceV_TDVoz3IkfjTbf7Sx5kWwsa74E",
+          "mode": "list",
+          "cachedResultName": "Freelance Project",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OWCtGBiRcGYlq9ceV_TDVoz3IkfjTbf7Sx5kWwsa74E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OWCtGBiRcGYlq9ceV_TDVoz3IkfjTbf7Sx5kWwsa74E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title ": "={{ $json.title }}",
+            "link ": "={{ $json.link }}",
+            "PubDate": "={{ $json.pubDate }}",
+            "contentSnippet": "={{ $json.contentSnippet }}",
+            "guid": "={{ $json.guid }}"
+          },
+          "matchingColumns": [
+            "title "
+          ],
+          "schema": [
+            {
+              "id": "title ",
+              "displayName": "title ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "link ",
+              "displayName": "link ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PubDate",
+              "displayName": "PubDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentSnippet",
+              "displayName": "contentSnippet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "guid",
+              "displayName": "guid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        224
+      ],
+      "id": "ae29e318-14d5-4414-b240-d8c3e4eb0753",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DJVlFGqiVh0bmlOz",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ffca25e8-3e7e-459f-952f-ef38916e1524",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f9484d378b9847c0dfed54eeff8aebe4b611f21cd769f0b14791a9f3ad4cbc39"
+  },
+  "nodeGroups": [],
+  "id": "f7YQQ7whSBPgtTFJ",
+  "tags": []
+}
